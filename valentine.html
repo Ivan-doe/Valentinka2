@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#fff3f8">
+<title>Для тебя ❤️</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Marck+Script&family=Montserrat:wght@400;500;600&display=swap');
+
+:root{
+  --pink-soft:#ffe6f0;
+  --pink:#ffc9dd;
+  --rose:#e0568b;
+  --rose-deep:#c23d70;
+  --rose-dark:#9c2c57;
+  --ink:#5d3a4a;
+  --ink-soft:#946b7d;
+  --paper:rgba(255,253,254,.82);
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+
+html,body{
+  margin:0; padding:0; width:100%; height:100%;
+  overflow:hidden;
+  font-family:'Montserrat',sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,#fff8fc 0%,#ffeaf3 48%,#ffdcea 100%);
+  touch-action:manipulation;
+}
+
+body::before,body::after{
+  content:''; position:fixed; border-radius:50%; pointer-events:none; z-index:0;
+  filter:blur(30px);
+}
+body::before{
+  width:62vmax; height:62vmax; left:-22vmax; top:-28vmax;
+  background:radial-gradient(circle,rgba(255,170,200,.55),rgba(255,170,200,0) 65%);
+}
+body::after{
+  width:58vmax; height:58vmax; right:-24vmax; bottom:-26vmax;
+  background:radial-gradient(circle,rgba(255,205,225,.6),rgba(255,205,225,0) 65%);
+}
+
+#heartsCanvas{
+  position:fixed; inset:0; z-index:900; pointer-events:none;
+}
+
+/* ---------- Экран 1: конверт ---------- */
+#envelopeScreen{
+  position:absolute; inset:0; z-index:10;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:24px; text-align:center;
+  transition:opacity .9s ease;
+}
+#envelopeScreen.hidden{opacity:0; pointer-events:none;}
+
+.intro-title{
+  font-family:'Caveat',cursive; font-weight:700;
+  font-size:clamp(46px,9vh,64px); line-height:.95;
+  color:var(--rose-deep); margin:0;
+  text-shadow:0 6px 24px rgba(224,86,139,.28);
+}
+.intro-sub{
+  margin:10px 0 30px; font-size:10px; letter-spacing:.34em; text-transform:uppercase;
+  color:var(--ink-soft);
+}
+
+.env-stage{
+  transform:scale(1); transition:transform .4s ease;
+}
+
+.envelope{
+  position:relative; width:300px; height:200px;
+  background:linear-gradient(180deg,#f7aac4,#ef8fb4);
+  border-radius:12px;
+  box-shadow:0 24px 46px rgba(194,61,112,.32), inset 0 1px 0 rgba(255,255,255,.55);
+  cursor:pointer; perspective:900px;
+  transition:transform .35s ease, opacity .5s ease;
+}
+.envelope:active{transform:scale(.97);}
+
+/* клапан */
+.envelope::before{
+  content:''; position:absolute; top:0; left:0;
+  border-left:150px solid transparent;
+  border-right:150px solid transparent;
+  border-top:102px solid #e7638f;
+  border-radius:12px 12px 0 0;
+  z-index:3;
+  transform-origin:top center;
+  transition:transform .85s cubic-bezier(.4,.1,.2,1);
+}
+.envelope.open::before{transform:rotateX(180deg);}
+
+/* низ конверта */
+.envelope::after{
+  content:''; position:absolute; top:0; left:0;
+  border-left:150px solid transparent;
+  border-right:150px solid transparent;
+  border-bottom:100px solid #ee8bb2;
+  border-radius:0 0 12px 12px;
+  z-index:2;
+}
+
+/* листок внутри */
+.letter-peek{
+  position:absolute; left:22px; right:22px; top:26px; bottom:26px;
+  background:linear-gradient(180deg,#fffdfe,#fff2f8);
+  border-radius:6px; z-index:1;
+  opacity:0; transform:translateY(6px);
+  transition:opacity .6s ease .25s, transform .7s ease .25s;
+  box-shadow:0 -2px 10px rgba(156,44,87,.12);
+}
+.envelope.open .letter-peek{opacity:1; transform:translateY(-26px);}
+
+/* печать */
+.seal{
+  position:absolute; top:50%; left:50%;
+  width:56px; height:56px; margin:-28px 0 0 -28px;
+  background:radial-gradient(circle at 35% 30%,#ff87b0,#d63e75 70%);
+  border-radius:50%; z-index:5;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Caveat',cursive; font-size:30px; font-weight:700; color:#fff;
+  box-shadow:0 6px 16px rgba(156,44,87,.45), inset 0 2px 3px rgba(255,255,255,.45);
+  cursor:pointer; user-select:none;
+  transition:transform .5s ease, opacity .5s ease;
+}
+.seal span{transform:rotate(-12deg); display:block; text-shadow:0 1px 1px rgba(0,0,0,.18);}
+.seal:hover{transform:scale(1.06);}
+.seal.broken{transform:scale(1.7) rotate(14deg); opacity:0; pointer-events:none;}
+
+.click-hint{
+  margin-top:34px; font-size:10px; letter-spacing:.28em; text-transform:uppercase;
+  color:var(--ink-soft); animation:pulse 2.2s infinite;
+}
+@keyframes pulse{0%,100%{opacity:.45;}50%{opacity:1;}}
+
+/* ---------- Экран 2: открытка ---------- */
+#cardScreen{
+  position:absolute; inset:0; z-index:20;
+  display:flex; flex-direction:column; align-items:center;
+  padding:calc(12px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px));
+  gap:10px;
+  height:100vh; height:100dvh;
+  opacity:0; pointer-events:none;
+  transition:opacity 1s ease .2s;
+}
+#cardScreen.active{opacity:1; pointer-events:auto;}
+
+.topline{
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  font-family:'Caveat',cursive; font-size:clamp(24px,3.4vh,30px);
+  color:var(--rose-deep); line-height:1;
+  padding-top:2px;
+}
+.topline .tiny-heart{font-size:.7em; animation:beat 1.8s infinite;}
+
+.polaroid{
+  position:relative; flex:0 0 auto;
+  width:clamp(128px,21vh,178px);
+  background:#fff; border-radius:6px;
+  padding:7px 7px 0;
+  transform:rotate(-2.5deg);
+  box-shadow:0 16px 34px rgba(194,61,112,.25), 0 2px 4px rgba(0,0,0,.06);
+  transition:transform .5s ease;
+}
+.polaroid:hover{transform:rotate(0deg) scale(1.02);}
+.polaroid img{
+  display:block; width:100%; aspect-ratio:4/5; object-fit:cover;
+  border-radius:3px; background:linear-gradient(160deg,#ffe1ec,#ffc9dd);
+}
+.polaroid-caption{
+  font-family:'Caveat',cursive; font-size:clamp(17px,2.6vh,21px);
+  color:var(--ink); text-align:center; padding:3px 0 6px; line-height:1;
+}
+.photo-fallback{
+  display:none; width:100%; aspect-ratio:4/5; border-radius:3px;
+  align-items:center; justify-content:center; font-size:34px;
+  background:linear-gradient(160deg,#ffe1ec,#ffc9dd);
+}
+.polaroid.no-photo img{display:none;}
+.polaroid.no-photo .photo-fallback{display:flex;}
+
+/* этап с вопросом */
+.question-stage{
+  flex:1 1 0; width:100%; min-height:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; gap:7px; padding:0 6px;
+  transition:opacity .35s ease, transform .35s ease;
+}
+.question-stage.stage-out{opacity:0; transform:translateY(-8px) scale(.98); pointer-events:none;}
+.question-stage.stage-hidden{display:none;}
+.q-title{
+  margin:0; font-family:'Caveat',cursive; font-weight:700;
+  font-size:clamp(30px,5.2vh,38px); line-height:1.05; color:var(--rose-deep);
+}
+.q-sub{
+  margin:0; font-size:10px; letter-spacing:.3em; text-transform:uppercase;
+  color:var(--ink-soft);
+}
+.question-stage .love-buttons{margin-top:16px;}
+
+/* этап с письмом */
+.letter-stage{
+  flex:1 1 0; width:100%; min-height:0;
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+  opacity:0; transform:translateY(10px);
+}
+.letter-stage.stage-hidden{display:none;}
+.letter-stage.stage-in{
+  opacity:1; transform:none;
+  transition:opacity .7s ease, transform .7s ease;
+}
+
+.letter{
+  position:relative;
+  flex:1 1 0; min-height:0;
+  width:min(560px,100%);
+  overflow-y:auto; overscroll-behavior:contain;
+  background:var(--paper);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.85);
+  border-radius:18px;
+  padding:16px 17px;
+  box-shadow:0 12px 30px rgba(194,61,112,.13);
+}
+#typedText{
+  margin:0; white-space:pre-wrap;
+  font-family:'Marck Script',cursive;
+  font-size:clamp(18px,4.9vw,21px); line-height:1.48;
+  color:var(--ink);
+}
+#typedText.typing::after{
+  content:'▍'; color:var(--rose); margin-left:2px;
+  animation:blink .8s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0;}}
+
+.signature{
+  margin-top:14px; text-align:right;
+  font-family:'Caveat',cursive; font-size:clamp(22px,3.4vh,27px);
+  line-height:1.05; color:var(--rose-deep);
+  opacity:0; transform:translateY(8px);
+  transition:opacity .8s ease, transform .8s ease;
+}
+.signature.show{opacity:1; transform:translateY(0);}
+.signature span{font-size:1.18em;}
+
+.letter-controls{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; width:min(560px,100%); min-height:34px;
+  padding:0 4px;
+}
+.dots{display:flex; align-items:center; gap:6px;}
+.dot{
+  width:6px; height:6px; border-radius:99px; background:var(--pink);
+  transition:all .35s ease;
+}
+.dot.active{width:20px; background:var(--rose);}
+
+.next-btn{
+  border:none; cursor:pointer;
+  padding:9px 18px; border-radius:999px;
+  background:linear-gradient(135deg,#ff7fae,var(--rose));
+  color:#fff; font-family:'Montserrat',sans-serif; font-weight:600; font-size:12px;
+  letter-spacing:.02em;
+  box-shadow:0 7px 18px rgba(224,86,139,.38);
+  transition:transform .2s ease, box-shadow .2s ease, opacity .3s ease;
+}
+.next-btn:active{transform:scale(.95);}
+.next-btn.hidden{display:none;}
+
+.actions{
+  display:flex; flex-wrap:wrap; justify-content:center; gap:8px;
+  width:min(560px,100%); padding-bottom:2px;
+  opacity:0; transform:translateY(8px); pointer-events:none;
+  transition:opacity .7s ease, transform .7s ease;
+}
+.actions.show{opacity:1; transform:none; pointer-events:auto;}
+.action-btn{
+  border:1px solid rgba(224,86,139,.32);
+  background:rgba(255,255,255,.72);
+  color:var(--rose-deep);
+  padding:10px 15px; border-radius:999px;
+  font-family:'Montserrat',sans-serif; font-weight:600; font-size:11.5px;
+  letter-spacing:.01em; cursor:pointer;
+  box-shadow:0 5px 14px rgba(194,61,112,.12);
+  transition:transform .2s ease, background .2s ease;
+}
+.action-btn:active{transform:scale(.95);}
+.action-btn:hover{background:#fff;}
+
+/* кнопка музыки */
+#musicBtn{
+  position:fixed; top:calc(12px + env(safe-area-inset-top, 0px)); right:12px; z-index:400;
+  width:42px; height:42px; border-radius:50%;
+  border:1px solid rgba(224,86,139,.28);
+  background:rgba(255,255,255,.8);
+  backdrop-filter:blur(8px);
+  color:var(--rose-deep); font-size:17px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 6px 16px rgba(194,61,112,.18);
+  transition:transform .2s ease;
+}
+#musicBtn:active{transform:scale(.92);}
+#musicBtn.playing{animation:musicPulse 2.4s infinite;}
+@keyframes musicPulse{
+  0%,100%{box-shadow:0 6px 16px rgba(194,61,112,.18);}
+  50%{box-shadow:0 0 0 7px rgba(224,86,139,.12), 0 6px 16px rgba(194,61,112,.22);}
+}
+
+/* ---------- Оверлеи ---------- */
+.overlay{
+  position:fixed; inset:0; z-index:300;
+  display:flex; align-items:center; justify-content:center;
+  padding:18px;
+  background:rgba(92,28,56,.42);
+  backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px);
+  opacity:0; pointer-events:none; visibility:hidden;
+  transition:opacity .3s ease, visibility 0s linear .3s;
+}
+.overlay.open{opacity:1; pointer-events:auto; visibility:visible; transition:opacity .3s ease, visibility 0s linear 0s;}
+
+.modal{
+  position:relative;
+  width:min(560px,100%); max-height:86vh; max-height:86dvh;
+  overflow-y:auto; overscroll-behavior:contain;
+  background:linear-gradient(180deg,#fffdfe,#fff2f8);
+  border-radius:24px;
+  padding:26px 18px 22px;
+  box-shadow:0 30px 70px rgba(120,20,60,.38);
+  transform:translateY(16px) scale(.97);
+  transition:transform .35s cubic-bezier(.2,.8,.2,1);
+}
+.overlay.open .modal{transform:none;}
+
+.close-btn{
+  position:absolute; top:10px; right:12px;
+  width:34px; height:34px; border-radius:50%;
+  border:none; cursor:pointer;
+  background:#ffe3ee; color:var(--rose-dark);
+  font-size:22px; line-height:1;
+  display:flex; align-items:center; justify-content:center;
+  transition:transform .2s ease;
+}
+.close-btn:active{transform:scale(.9);}
+
+.modal-title{
+  margin:0; text-align:center;
+  font-family:'Caveat',cursive; font-weight:700;
+  font-size:clamp(30px,5vh,38px); line-height:1.05;
+  color:var(--rose-deep);
+}
+.modal-sub{
+  margin:6px 0 0; text-align:center;
+  font-size:10px; letter-spacing:.3em; text-transform:uppercase;
+  color:var(--ink-soft);
+}
+
+/* карточки причин */
+.reasons-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  margin-top:18px;
+}
+.reason-card{
+  height:100px; perspective:700px; cursor:pointer;
+  border:none; padding:0; background:none; font-family:inherit;
+}
+.reason-card.wide{grid-column:span 2; height:82px;}
+.reason-inner{
+  position:relative; width:100%; height:100%;
+  transform-style:preserve-3d;
+  transition:transform .6s cubic-bezier(.2,.8,.2,1);
+}
+.reason-card.flipped .reason-inner{transform:rotateY(180deg);}
+.reason-face{
+  position:absolute; inset:0; border-radius:16px;
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  display:flex; align-items:center; justify-content:center;
+  text-align:center; padding:10px;
+}
+.reason-front{
+  flex-direction:column; gap:4px;
+  background:linear-gradient(160deg,#ffe3ee,#ffc9dd);
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.35), 0 6px 14px rgba(194,61,112,.12);
+}
+.reason-front .r-heart{font-size:22px; line-height:1;}
+.reason-front .r-num{
+  font-size:9px; letter-spacing:.24em; color:var(--rose-deep); font-weight:600;
+}
+.reason-back{
+  transform:rotateY(180deg);
+  background:#fff;
+  border:1px solid #ffd3e4;
+  box-shadow:inset 0 0 0 2px #fff6fa;
+  font-size:12px; font-weight:600; line-height:1.35; color:var(--ink);
+}
+.reason-card.wide .reason-back{font-size:12.5px;}
+
+/* вопрос */
+.love-buttons{
+  position:relative; display:flex; align-items:center; justify-content:center;
+  gap:16px; margin-top:26px; min-height:56px;
+}
+.btn-yes{
+  border:none; cursor:pointer;
+  padding:14px 34px; border-radius:999px;
+  background:linear-gradient(135deg,#ff6fa5,var(--rose));
+  color:#fff; font-family:'Montserrat',sans-serif; font-weight:600; font-size:15px;
+  box-shadow:0 12px 26px rgba(224,86,139,.42);
+  transition:transform .2s ease;
+}
+.btn-yes:active{transform:scale(.95);}
+.btn-no{
+  border:1px solid #f3c3d6; cursor:pointer;
+  padding:13px 28px; border-radius:999px;
+  background:#fff; color:var(--ink-soft);
+  font-family:'Montserrat',sans-serif; font-weight:600; font-size:14px;
+  transition:left .18s ease, top .18s ease, opacity .35s ease, transform .2s ease;
+}
+.no-joke{
+  margin:18px 0 0; text-align:center;
+  font-size:12px; color:var(--rose-deep);
+  opacity:0; transition:opacity .4s ease;
+}
+.no-joke.show{opacity:1;}
+
+.modal-signature{
+  margin-top:20px; padding-top:12px;
+  border-top:1px dashed #ffd3e4;
+  text-align:right;
+  font-family:'Caveat',cursive; font-weight:700;
+  font-size:clamp(24px,3.8vh,30px); line-height:1.05;
+  color:var(--rose-deep);
+}
+.modal-signature span{font-size:1.15em;}
+
+@keyframes beat{
+  0%,100%{transform:scale(1);}
+  15%{transform:scale(1.14);}
+  30%{transform:scale(.98);}
+  45%{transform:scale(1.08);}
+}
+.hidden{display:none !important;}
+
+/* ---------- Адаптив ---------- */
+@media (max-width:360px){
+  .env-stage{transform:scale(.88);}
+  .action-btn{font-size:10.5px; padding:9px 12px;}
+  .modal{padding:24px 14px 18px;}
+  .reason-card{height:96px;}
+}
+@media (max-height:640px){
+  #cardScreen{gap:8px; padding-bottom:calc(10px + env(safe-area-inset-bottom, 0px));}
+  .env-stage{transform:scale(.82);}
+  .polaroid{width:clamp(108px,17vh,140px);}
+  .letter{padding:12px 14px;}
+  .topline{font-size:23px;}
+  .intro-title{font-size:44px;}
+  .intro-sub{margin-bottom:20px;}
+  .click-hint{margin-top:22px;}
+  .actions{gap:6px;}
+  .action-btn{padding:8px 11px; font-size:10.5px;}
+}
+@media (max-height:560px){
+  .polaroid{display:none;}
+  .reason-card{height:88px;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="heartsCanvas" aria-hidden="true"></canvas>
+
+<button id="musicBtn" type="button" aria-label="Включить или выключить музыку">🔇</button>
+
+<!-- Экран 1 -->
+<div id="envelopeScreen">
+  <h1 class="intro-title">Для тебя</h1>
+  <p class="intro-sub">письмо сквозь километры</p>
+
+  <div class="env-stage">
+    <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Открыть письмо">
+      <div class="letter-peek"></div>
+      <div class="seal" id="seal"><span>Z</span></div>
+    </div>
+  </div>
+
+  <div class="click-hint" id="hint">нажми на печать ❤️</div>
+</div>
+
+<!-- Экран 2 -->
+<div id="cardScreen">
+  <div class="topline">Для моей Зайки <span class="tiny-heart">❤</span></div>
+
+  <div class="polaroid" id="polaroid">
+    <img id="photo" src="https://i.ibb.co/GvP2gQ66/e8fe42b6-a2c3-46a1-b227-9d24acabca89.jpg" alt="Моя Зайка">
+    <div class="photo-fallback" aria-hidden="true">❤️</div>
+    <div class="polaroid-caption">моя Зайка</div>
+  </div>
+
+  <section class="question-stage" id="questionStage">
+    <h2 class="q-title">Зайка, ты меня любишь?</h2>
+    <p class="q-sub">честно-честно?</p>
+    <div class="love-buttons">
+      <button class="btn-yes" id="yesBtn" type="button">Да ❤️</button>
+      <button class="btn-no" id="noBtn" type="button">Нет</button>
+    </div>
+    <p class="no-joke" id="noJoke">Кнопка «Нет» куда-то убежала… 😄</p>
+  </section>
+
+  <section class="letter-stage stage-hidden" id="letterStage">
+    <div class="letter" id="letterBody">
+      <p id="typedText"></p>
+      <div class="signature" id="signature">Твой любимый котик<br><span>МЯУ 🐾</span></div>
+    </div>
+
+    <div class="letter-controls">
+      <div class="dots" id="dots"></div>
+      <button class="next-btn" id="nextBtn" type="button">Показать всё</button>
+    </div>
+
+    <div class="actions" id="actions">
+      <button class="action-btn" id="reasonsBtn" type="button">💗 Почему я тебя люблю</button>
+    </div>
+  </section>
+</div>
+
+<!-- Причины -->
+<div class="overlay" id="reasonsOverlay" aria-hidden="true">
+  <div class="modal">
+    <button class="close-btn" type="button" data-close="reasonsOverlay" aria-label="Закрыть">×</button>
+    <h2 class="modal-title">Почему я тебя люблю</h2>
+    <p class="modal-sub">нажми на карточку</p>
+    <div class="reasons-grid" id="reasonsGrid"></div>
+    <div class="modal-signature">Твой любимый котик<br><span>МЯУ 🐾</span></div>
+  </div>
+</div>
+
+<audio id="bgMusic" src="music/track.mp3" loop preload="auto"></audio>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+/* ==================== ТЕКСТ ПИСЬМА ==================== */
+const LETTER = [
+  'Любовь — это не всегда возможность быть рядом каждую секунду. Настоящая любовь живет в деталях: в тепле голосов в голосовых сообщениях, в трогательных строчках текста и в тех маленьких радостях, которые ты присылаешь мне сквозь километры.',
+  'Пусть мы сейчас не живем вместе, и я не могу просыпаться, чтобы сразу увидеть тебя, но ты всё равно остаешься моим солнышком каждого нового дня. А ещё ты — мое самое игривое солнышко, потому что каждое утро я с улыбкой жду твои кружочки. И когда ты в кадре мило показываешь мне язычок, у меня внутри всё переворачивается от нежности. Это твой фирменный жест, мой личный ритуал счастья, и я могу пересматривать эти моменты снова и снова, просто чтобы почувствовать, что ты рядом.',
+  'Мне хочется бесконечно заботиться о тебе, оберегать твой смех и укрывать от невзгод, даже если сейчас я не могу просто крепко обнять тебя. Моя озорная зайка, ты умеешь одним коротким кружочком поднять мне настроение на весь день. Ты — воплощение всей той трепетности, игривости и ласки, на которую только способно мое сердце. Расстояние — это всего лишь временное испытание, а моя душа всегда рядом: она держит тебя за руку, укрывает от холода и ни на секунду не отпускает.',
+  'Люди могут искать чудеса на краю света, но мое главное чудо сейчас — это ожидание нашей встречи и те маленькие знаки внимания, которыми ты наполняешь мои дни. Каждый день, прожитый в разлуке, лишь доказывает, что мы справимся со всем, потому что наши чувства сильнее любых карт и городов. Я люблю тебя. Каждым вздохом, каждым твоим «доброе утро» с язычком и каждым ударом сердца. Ты — мое самое прекрасное чудо, и никакие километры не смогут это изменить.'
+];
+
+/* ==================== ПРИЧИНЫ ==================== */
+const REASONS = [
+  'Твои нежные глазки',
+  'Твою улыбку',
+  'Твои пушистые волосы',
+  'Твои губки',
+  'Люблю, когда ты присылаешь мне язычок в кружке',
+  'Люблю, когда ты называешь меня котиком',
+  'И тысячи других причин, за которые я тебя люблю'
+];
+
+/* ==================== ЭЛЕМЕНТЫ ==================== */
+const envelopeScreen = document.getElementById('envelopeScreen');
+const cardScreen = document.getElementById('cardScreen');
+const envelope = document.getElementById('envelope');
+const seal = document.getElementById('seal');
+const hint = document.getElementById('hint');
+const letterBody = document.getElementById('letterBody');
+const typedText = document.getElementById('typedText');
+const signature = document.getElementById('signature');
+const nextBtn = document.getElementById('nextBtn');
+const dots = document.getElementById('dots');
+const reasonsGrid = document.getElementById('reasonsGrid');
+const music = document.getElementById('bgMusic');
+const musicBtn = document.getElementById('musicBtn');
+const photo = document.getElementById('photo');
+const polaroid = document.getElementById('polaroid');
+const questionStage = document.getElementById('questionStage');
+const letterStage = document.getElementById('letterStage');
+const actions = document.getElementById('actions');
+
+/* ==================== TELEGRAM MINI APP ==================== */
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) {
+  try {
+    tg.ready();
+    tg.expand();
+    if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#fff3f8');
+    if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#fff3f8');
+    if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
+  } catch (e) { /* обычный браузер */ }
+}
+
+/* ==================== ОТКРЫТИЕ КОНВЕРТА ==================== */
+let opened = false;
+
+function openEnvelope(){
+  if (opened) return;
+  opened = true;
+
+  seal.classList.add('broken');
+  hint.style.opacity = '0';
+  envelope.classList.add('open');
+  envelope.style.transform = 'scale(1.06)';
+  tryStartMusic();
+
+  setTimeout(() => {
+    envelopeScreen.classList.add('hidden');
+    cardScreen.classList.add('active');
+  }, 850);
+}
+
+envelope.addEventListener('click', openEnvelope);
+seal.addEventListener('click', (e) => { e.stopPropagation(); openEnvelope(); });
+envelope.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnvelope(); }
+});
+
+/* ==================== ПЕЧАТЬ ПИСЬМА ==================== */
+let paragraphIndex = 0;
+let typing = false;
+let typeTimer = null;
+
+function renderDots(){
+  dots.innerHTML = '';
+  LETTER.forEach((_, i) => {
+    const d = document.createElement('span');
+    d.className = 'dot' + (i === paragraphIndex ? ' active' : '');
+    dots.appendChild(d);
+  });
+}
+
+function finishTyping(){
+  if (!typing) return;
+  clearInterval(typeTimer);
+  typing = false;
+  typedText.textContent = LETTER[paragraphIndex];
+  typedText.classList.remove('typing');
+  letterBody.scrollTop = letterBody.scrollHeight;
+
+  if (paragraphIndex === LETTER.length - 1) {
+    nextBtn.classList.add('hidden');
+    signature.classList.add('show');
+    setTimeout(() => { letterBody.scrollTop = letterBody.scrollHeight; }, 150);
+    setTimeout(() => {
+      actions.classList.add('show');
+      letterBody.scrollTop = letterBody.scrollHeight;
+    }, 650);
+  } else {
+    nextBtn.textContent = 'Дальше →';
+  }
+}
+
+function typeParagraph(index){
+  paragraphIndex = index;
+  renderDots();
+
+  const chars = Array.from(LETTER[index]);
+  let i = 0;
+
+  clearInterval(typeTimer);
+  typedText.textContent = '';
+  typedText.classList.add('typing');
+  letterBody.scrollTop = 0;
+  typing = true;
+  nextBtn.classList.remove('hidden');
+  nextBtn.textContent = 'Показать всё';
+
+  typeTimer = setInterval(() => {
+    typedText.textContent += chars[i++];
+    if (i % 3 === 0) letterBody.scrollTop = letterBody.scrollHeight;
+    if (i >= chars.length) finishTyping();
+  }, 16);
+}
+
+function advanceLetter(){
+  if (typing) { finishTyping(); return; }
+  if (paragraphIndex < LETTER.length - 1) {
+    typeParagraph(paragraphIndex + 1);
+  }
+}
+
+nextBtn.addEventListener('click', advanceLetter);
+letterBody.addEventListener('click', () => { if (typing) finishTyping(); });
+
+/* ==================== КАРТОЧКИ ПРИЧИН ==================== */
+(function buildReasons(){
+  REASONS.forEach((reason, i) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'reason-card' + (i === REASONS.length - 1 ? ' wide' : '');
+    card.setAttribute('aria-label', 'Причина ' + (i + 1));
+
+    card.innerHTML =
+      '<div class="reason-inner">' +
+        '<div class="reason-face reason-front">' +
+          '<span class="r-heart">💗</span>' +
+          '<span class="r-num">№ ' + (i + 1) + '</span>' +
+        '</div>' +
+        '<div class="reason-face reason-back">' + reason + '</div>' +
+      '</div>';
+
+    card.addEventListener('click', () => card.classList.toggle('flipped'));
+    reasonsGrid.appendChild(card);
+  });
+})();
+
+/* ==================== ОВЕРЛЕИ ==================== */
+function openOverlay(id){
+  const el = document.getElementById(id);
+  el.classList.add('open');
+  el.setAttribute('aria-hidden', 'false');
+}
+function closeOverlay(id){
+  const el = document.getElementById(id);
+  el.classList.remove('open');
+  el.setAttribute('aria-hidden', 'true');
+}
+
+document.querySelectorAll('[data-close]').forEach(btn => {
+  btn.addEventListener('click', () => closeOverlay(btn.dataset.close));
+});
+
+document.querySelectorAll('.overlay').forEach(ov => {
+  ov.addEventListener('click', (e) => {
+    if (e.target === ov) closeOverlay(ov.id);
+  });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.overlay.open').forEach(ov => closeOverlay(ov.id));
+  }
+});
+
+document.getElementById('reasonsBtn').addEventListener('click', () => openOverlay('reasonsOverlay'));
+
+/* ==================== ВОПРОС «ТЫ МЕНЯ ЛЮБИШЬ?» ==================== */
+const noBtn = document.getElementById('noBtn');
+const yesBtn = document.getElementById('yesBtn');
+const noJoke = document.getElementById('noJoke');
+
+let dodges = 0;
+let noIsFixed = false;
+
+function dodgeNo(e){
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+
+  if (!noIsFixed) {
+    noBtn.style.position = 'fixed';
+    noBtn.style.margin = '0';
+    noBtn.style.zIndex = '999';
+    noIsFixed = true;
+  }
+
+  const bw = noBtn.offsetWidth || 70;
+  const bh = noBtn.offsetHeight || 46;
+  const pad = 14;
+  const nx = pad + Math.random() * Math.max(1, window.innerWidth - bw - pad * 2);
+  const ny = pad + Math.random() * Math.max(1, window.innerHeight - bh - pad * 2);
+
+  noBtn.style.left = nx + 'px';
+  noBtn.style.top = ny + 'px';
+
+  dodges++;
+  if (dodges >= 6) {
+    noBtn.style.opacity = '0';
+    noBtn.style.pointerEvents = 'none';
+    noJoke.classList.add('show');
+  }
+}
+
+noBtn.addEventListener('pointerenter', dodgeNo);
+noBtn.addEventListener('pointerdown', dodgeNo);
+noBtn.addEventListener('click', dodgeNo);
+
+function answerYes(){
+  const r = yesBtn.getBoundingClientRect();
+  burstHearts(r.left + r.width / 2, r.top + r.height / 2, 80);
+
+  questionStage.classList.add('stage-out');
+  setTimeout(() => {
+    questionStage.classList.add('stage-hidden');
+    letterStage.classList.remove('stage-hidden');
+    requestAnimationFrame(() => letterStage.classList.add('stage-in'));
+    setTimeout(() => typeParagraph(0), 550);
+  }, 360);
+}
+
+yesBtn.addEventListener('click', answerYes);
+
+/* ==================== МУЗЫКА ==================== */
+let musicReady = false;
+
+function setMusicUI(){
+  const playing = musicReady && !music.paused;
+  musicBtn.textContent = playing ? '🎵' : '🔇';
+  musicBtn.classList.toggle('playing', playing);
+}
+
+function tryStartMusic(){
+  music.volume = 0.55;
+  const p = music.play();
+  if (p && typeof p.then === 'function') {
+    p.then(() => { musicReady = true; setMusicUI(); })
+     .catch(() => { musicReady = true; setMusicUI(); });
+  } else {
+    musicReady = true; setMusicUI();
+  }
+}
+
+musicBtn.addEventListener('click', () => {
+  if (music.paused) {
+    music.volume = 0.55;
+    music.play().then(() => { musicReady = true; setMusicUI(); }).catch(() => setMusicUI());
+  } else {
+    music.pause();
+    setMusicUI();
+  }
+});
+music.addEventListener('play', setMusicUI);
+music.addEventListener('pause', setMusicUI);
+music.addEventListener('error', () => {
+  musicReady = false;
+  musicBtn.textContent = '🔇';
+});
+
+/* ==================== ФОТО ==================== */
+photo.addEventListener('error', () => polaroid.classList.add('no-photo'));
+
+/* ==================== СЕРДЕЧКИ НА ФОНЕ ==================== */
+const canvas = document.getElementById('heartsCanvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+let particles = [];
+const HEART_COLORS = ['#ff8fb8', '#f6a5c0', '#ffb6d0', '#f9d3e2', '#e0568b', '#ffffff'];
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function rand(a, b){ return a + Math.random() * (b - a); }
+
+function resizeCanvas(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.floor(W * DPR);
+  canvas.height = Math.floor(H * DPR);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function heartPath(c, s){
+  c.beginPath();
+  c.moveTo(0, s * 0.32);
+  c.bezierCurveTo(0, 0, -s * 0.52, 0, -s * 0.52, s * 0.32);
+  c.bezierCurveTo(-s * 0.52, s * 0.64, 0, s * 0.82, 0, s);
+  c.bezierCurveTo(0, s * 0.82, s * 0.52, s * 0.64, s * 0.52, s * 0.32);
+  c.bezierCurveTo(s * 0.52, 0, 0, 0, 0, s * 0.32);
+  c.closePath();
+}
+
+function spawnAmbient(){
+  if (reduceMotion) return;
+  if (particles.length > 90) return;
+  particles.push({
+    x: rand(0, W),
+    y: H + 24,
+    size: rand(7, 18),
+    vx: rand(-0.18, 0.18),
+    vy: rand(-0.9, -0.3),
+    sway: rand(0.004, 0.012),
+    phase: rand(0, Math.PI * 2),
+    rot: rand(-0.5, 0.5),
+    vr: rand(-0.008, 0.008),
+    alpha: rand(0.16, 0.5),
+    fade: 0,
+    gravity: 0,
+    color: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)]
+  });
+}
+
+function burstHearts(x, y, count){
+  const total = reduceMotion ? Math.min(18, count) : count;
+  for (let i = 0; i < total; i++) {
+    const angle = rand(0, Math.PI * 2);
+    const speed = rand(2, 8);
+    particles.push({
+      x: x,
+      y: y,
+      size: rand(6, 17),
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 2,
+      sway: 0,
+      phase: rand(0, Math.PI * 2),
+      rot: rand(0, Math.PI * 2),
+      vr: rand(-0.06, 0.06),
+      alpha: rand(0.65, 1),
+      fade: rand(0.006, 0.016),
+      gravity: 0.085,
+      color: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)]
+    });
+  }
+}
+
+function drawParticles(){
+  ctx.clearRect(0, 0, W, H);
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+
+    p.phase += p.sway;
+    p.x += p.vx + (p.sway ? Math.sin(p.phase) * 0.45 : 0);
+    p.y += p.vy;
+    p.vy += p.gravity;
+    p.rot += p.vr;
+    p.alpha -= p.fade;
+
+    if (p.alpha <= 0 || p.y > H + 60 || p.y < -80 || p.x < -80 || p.x > W + 80) {
+      particles.splice(i, 1);
+      continue;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.alpha);
+    ctx.fillStyle = p.color;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    heartPath(ctx, p.size);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(drawParticles);
+}
+
+if (!reduceMotion) {
+  setInterval(spawnAmbient, 420);
+  for (let i = 0; i < 12; i++) spawnAmbient();
+}
+requestAnimationFrame(drawParticles);
+
+/* мягкое появление */
+window.addEventListener('load', () => {
+  setMusicUI();
+});
+</script>
+</body>
+</html>
